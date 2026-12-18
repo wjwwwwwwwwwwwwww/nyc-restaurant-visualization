@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>6-4 累犯餐厅与执法关停闭环</title>
+  <script charset="utf-8" src="../assets/plotly.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      background: #FFFBEB;
+      margin: 0;
+      padding: 16px 26px 18px;
+      font-family: -apple-system, 'PingFang SC', 'Noto Sans SC', 'Inter', sans-serif;
+      color: #1C1917;
+      font-variant-numeric: tabular-nums;
+    }
+    .wrap { max-width: 1060px; margin: 0 auto; }
+    .header-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+      margin-bottom: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #EAE2D6;
+    }
+    .metrics { display: flex; gap: 24px; flex-wrap: wrap; }
+    .m-item { display: flex; flex-direction: column; gap: 2px; }
+    .m-label { font-size: 11px; color: #78716C; }
+    .m-val { font-size: 19px; font-weight: 700; color: #1C1917; line-height: 1.15; }
+    .m-val small { font-size: 12px; font-weight: 500; color: #78716C; margin-left: 4px; }
+    .m-val.crimson { color: #BE123C; }
+    .right-ctrl { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+    select {
+      border: 1px solid #E5DDD0;
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      background: #FFFDF9;
+      color: #1C1917;
+      max-width: 270px;
+      outline: none;
+    }
+    .tabs { display: flex; gap: 16px; }
+    .tab {
+      background: none;
+      border: none;
+      padding: 4px 2px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #78716C;
+      cursor: pointer;
+      position: relative;
+    }
+    .tab.active { color: #9A3412; }
+    .tab.active::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 0; bottom: -13px;
+      height: 2px;
+      background: #9A3412;
+    }
+    #chart { width: 100%; height: 465px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header-bar">
+      <div class="metrics">
+        <div class="m-item">
+          <span class="m-label">全市餐厅</span>
+          <span class="m-val">23,577<small>家</small></span>
+        </div>
+        <div class="m-item">
+          <span class="m-label">曾被勒令关停</span>
+          <span class="m-val">981<small>4.2%</small></span>
+        </div>
+        <div class="m-item">
+          <span class="m-label">多次关停累犯</span>
+          <span class="m-val crimson">77<small>占关停店 7.8%</small></span>
+        </div>
+      </div>
+      <div class="right-ctrl">
+        <select id="restSelect"></select>
+        <div class="tabs">
+          <button class="tab active" data-view="timeline">个案轨迹</button>
+          <button class="tab" data-view="dist">关停频次分布</button>
+        </div>
+      </div>
+    </div>
+    <div id="chart"></div>
+  </div>
+  <script>
+    const DATA = {"kpi": {"total_rest": 23577, "ever_closed": 981, "ever_closed_pct": 4.2, "repeat_closed": 77, "repeat_of_closed_pct": 7.8}, "dist": {"labels": ["0次", "1次", "2次", "3次及以上"], "counts": [22596, 904, 60, 17], "pcts": [95.84, 3.83, 0.25, 0.07]}, "top_repeats": [{"camis": "50106561", "label": "TEMASKE · Manhattan", "cuisine": "Japanese", "closed_cnt": 4, "ev_cnt": 6, "max_score": 91.0, "timeline": [{"date": "2022-01-07", "score": 40.0, "grade": "CLOSED", "viol_cnt": 9, "is_closed": true, "type": "Pre-permit (Operational) / Reopening Inspection"}, {"date": "2022-01-07", "score": 0, "grade": "CLOSED", "viol_cnt": 2, "is_closed": true, "type": "Administrative Miscellaneous / Reopening Inspection"}, {"date": "2022-01-10", "score": 15.0, "grade": "CLOSED", "viol_cnt": 4, "is_closed": true, "type": "Pre-permit (Operational) / Reopening Inspection"}, {"date": "2023-03-28", "score": 91.0, "grade": "CLOSED", "viol_cnt": 14, "is_closed": true, "type": "Cycle Inspection / Initial Inspection"}, {"date": "2023-03-30", "score": 0, "grade": "CLOSED", "viol_cnt": 1, "is_closed": true, "type": "Administrative Miscellaneous / Reopening Inspection"}, {"date": "2023-03-31", "score": 6.0, "grade": "Z", "viol_cnt": 3, "is_closed": false, "type": "Cycle Inspection / Reopening Inspection"}]}, {"camis": "50119363", "label": "DA PAI DONG · Queens", "cuisine": "Chinese", "closed_cnt": 4, "ev_cnt": 6, "max_score": 89.0, "timeline": [{"date": "2022-05-12", "score": 89.0, "grade": "CLOSED", "viol_cnt": 9, "is_closed": true, "type": "Pre-permit (Operational) / Initial Inspection"}, {"date": "2022-08-26", "score": 37.0, "grade": "CLOSED", "viol_cnt": 3, "is_closed": true, "type": "Pre-permit (Operational) / Reopening Inspection"}, {"date": "2022-09-20", "score": 33.0, "grade": "CLOSED", "viol_cnt": 3, "is_closed": true, "type": "Pre-permit (Operational) / Reopening Inspection"}, {"date": "2022-10-07", "score": 11.0, "grade": "CLOSED", "viol_cnt": 3, "is_closed": true, "type": "Pre-permit (Operational) / Reopening Inspection"}, {"date": "2022-10-28", "score": 0.0, "grade": "P", "viol_cnt": 1, "is_closed": false, "type": "Pre-permit (Operational) / Reopening Inspection"}, {"date": "2022-12-05", "score": 27.0, "grade": "B", "viol_cnt": 7, "is_closed": false, "type": "Pre-permit (Operational) / Re-inspection"}]}, {"camis": "40398688", "label": "MASTER WOK · Brooklyn", "cuisine": "Chinese", "closed_cnt": 3, "ev_cnt": 9, "max_score": 70.0, "timeline": [{"date": "2017-05-22", "score": 40.0, "grade": "CLOSED", "viol_cnt": 4, "is_closed": true, "type": "Cycle Inspection / Re-inspection"}, {"date": "2017-05-26", "score": 41.0, "grade": "CLOSED", "viol_cnt": 4, "is_closed": true, "type": "Cycle Inspection / Reopening Inspection"}, {"date": "2017-06-02", "score": 9.0, "grade": "C", "viol_cnt": 2, "is_closed": false, "type": "Cycle Inspection / Reopening Inspection"}, {"date": "2017-11-22", "score": 11.0, "grade": "A", "viol_cnt": 2, "is_closed": false, "type": "Cycle Inspection / Re-inspection"}, {"date": "2018-05-08", "score": 13.0, "grade": "A", "viol_cnt": 3, "is_closed": false, "type": "Cycle Inspection / Re-inspection"}, {"date": "2018-11-16", "score": 12.0, "grade": "A", "viol_cnt": 3, "is_closed": false, "type": "Cycle Inspection / Re-inspection"}, {"date": "2019-05-07", "score": 13.0, "grade": "A", "viol_cnt": 4, "is_closed": false, "type": "Cycle Inspection / Re-inspection"}, {"date": "2019-10-11", "score": 70.0, "grade": "C", "viol_cnt": 8, "is_closed": false, "type": "Cycle Inspection / Re-inspection"}, {"date": "2020-03-11", "score": 35.0, "grade": "CLOSED", "viol_cnt": 6, "is_closed": true, "type": "Cycle Inspection / Initial Inspection"}]}, {"camis": "41377474", "label": "BACK HOME II RESTAURANT · Bronx", "cuisine": "Caribbean", "closed_cnt": 3, "ev_cnt": 8, "max_score": 51.0, "timeline": [{"date": "2018-10-22", "score": 51.0, "grade": "CLOSED", "viol_cnt": 6, "is_closed": true, "type": "Cycle Inspection / Initial Inspection"}, {"date": "2018-11-02", "score": 11.0, "grade": "CLOSED", "viol_cnt": 2, "is_closed": true, "type": "Cycle Inspection / Reopening Inspection"}, {"date": "2018-11-05", "score": 3.0, "grade": "P", "viol_cnt": 1, "is_closed": false, "type": "Cycle Inspection / Reopening Inspection"}, {"date": "2018-12-18", "score": 18.0, "grade": "B", "viol_cnt": 3, "is_closed": false, "type": "Cycle Inspection / Re-inspection"}, {"date": "2019-05-14", "score": 10.0, "grade": "A", "viol_cnt": 3, "is_closed": false, "type": "Cycle Inspection / Re-inspection"}, {"date": "2019-10-24", "score": 24.0, "grade": "B", "viol_cnt": 4, "is_closed": false, "type": "Cycle Inspection / Re-inspection"}, {"date": "2021-08-31", "score": 48.0, "grade": "CLOSED", "viol_cnt": 5, "is_closed": true, "type": "Cycle Inspection / Initial Inspection"}, {"date": "2021-09-08", "score": 2.0, "grade": "Z", "viol_cnt": 1, "is_closed": false, "type": "Cycle Inspection / Reopening Inspection"}]}, {"camis": "50053178", "label": "HAPPY HOUSE SEAFOOD RESTAURANT · Brooklyn", "cuisine": "Chinese", "closed_cnt": 3, "ev_cnt": 7, "max_score": 81.0, "timeline": [{"date": "2019-05-21", "score": 81.0, "grade": "CLOSED", "viol_cnt": 13, "is_closed": true, "type": "Cycle Inspection / Initial Inspection"}, {"date": "2019-05-23", "score": 3.0, "grade": "P", "viol_cnt": 1, "is_closed": false, "type": "Cycle Inspection / Reopening Inspection"}, {"date": "2019-06-26", "score": 9.0, "grade": "A", "viol_cnt": 2, "is_closed": false, "type": "Cycle Inspection / Re-inspection"}, {"date": "2019-11-14", "score": 45.0, "grade": "CLOSED", "viol_cnt": 6, "is_closed": true, "type": "Cycle Inspection / Re-inspection"}, {"date": "2019-11-19", "score": 5.0, "grade": "C", "viol_cnt": 2, "is_closed": false, "type": "Cycle Inspection / Reopening Inspection"}, {"date": "2022-05-11", "score": 66.0, "grade": "CLOSED", "viol_cnt": 8, "is_closed": true, "type": "Cycle Inspection / Initial Inspection"}, {"date": "2022-05-16", "score": 11.0, "grade": "Z", "viol_cnt": 4, "is_closed": false, "type": "Cycle Inspection / Reopening Inspection"}]}, {"camis": "50018734", "label": "ASIAN TOKYO JAPANESE CUISINE · Bronx", "cuisine": "Japanese", "closed_cnt": 3, "ev_cnt": 7, "max_score": 58.0, "timeline": [{"date": "2019-04-16", "score": 50.0, "grade": "CLOSED", "viol_cnt": 5, "is_closed": true, "type": "Cycle Inspection / Initial Inspection"}, {"date": "2019-04-24", "score": 5.0, "grade": "P", "viol_cnt": 2, "is_closed": false, "type": "Cycle Inspection / Reopening Inspection"}, {"date": "2019-07-18", "score": 17.0, "grade": "B", "viol_cnt": 3, "is_closed": false, "type": "Cycle Inspection / Re-inspection"}, {"date": "2019-12-09", "score": 19.0, "grade": "B", "viol_cnt": 3, "is_closed": false, "type": "Cycle Inspection / Re-inspection"}, {"date": "2022-01-12", "score": 58.0, "grade": "CLOSED", "viol_cnt": 6, "is_closed": true, "type": "Cycle Inspection / Initial Inspection"}, {"date": "2022-01-25", "score": 0, "grade": "CLOSED", "viol_cnt": 1, "is_closed": true, "type": "Administrative Miscellaneous / Reopening Inspection"}, {"date": "2022-02-08", "score": 11.0, "grade": "Z", "viol_cnt": 2, "is_closed": false, "type": "Cycle Inspection / Reopening Inspection"}]}, {"camis": "50098630", "label": "JUICE HEALTHY FOOD AND DRINKS · Manhattan", "cuisine": "Juice, Smoothies, Fruit Salads", "closed_cnt": 3, "ev_cnt": 6, "max_score": 80.0, "timeline": [{"date": "2019-10-02", "score": 80.0, "grade": "CLOSED", "viol_cnt": 6, "is_closed": true, "type": "Pre-permit (Operational) / Initial Inspection"}, {"date": "2019-10-07", "score": 32.0, "grade": "CLOSED", "viol_cnt": 2, "is_closed": true, "type": "Pre-permit (Operational) / Reopening Inspection"}, {"date": "2019-10-09", "score": 12.0, "grade": "P", "viol_cnt": 3, "is_closed": false, "type": "Pre-permit (Operational) / Reopening Inspection"}, {"date": "2019-11-22", "score": 40.0, "grade": "CLOSED", "viol_cnt": 8, "is_closed": true, "type": "Pre-permit (Operational) / Re-inspection"}, {"date": "2019-11-26", "score": 5.0, "grade": "C", "viol_cnt": 1, "is_closed": false, "type": "Pre-permit (Operational) / Reopening Inspection"}, {"date": "2022-08-09", "score": 12.0, "grade": "A", "viol_cnt": 3, "is_closed": false, "type": "Cycle Inspection / Initial Inspection"}]}, {"camis": "50106610", "label": "3 BROS 99 CENTS PIZZA · Queens", "cuisine": "Pizza", "closed_cnt": 3, "ev_cnt": 6, "max_score": 59.0, "timeline": [{"date": "2021-11-08", "score": 25.0, "grade": "B", "viol_cnt": 7, "is_closed": false, "type": "Pre-permit (Operational) / Re-inspection"}, {"date": "2021-11-17", "score": 26.0, "grade": "CLOSED", "viol_cnt": 4, "is_closed": true, "type": "Pre-permit (Operational) / Compliance Inspection"}, {"date": "2021-11-19", "score": 19.0, "grade": "CLOSED", "viol_cnt": 4, "is_closed": true, "type": "Pre-permit (Operational) / Reopening Inspection"}, {"date": "2022-09-09", "score": 0.0, "grade": "A", "viol_cnt": 7, "is_closed": false, "type": "Cycle Inspection / Re-inspection"}, {"date": "2023-02-14", "score": 59.0, "grade": "CLOSED", "viol_cnt": 6, "is_closed": true, "type": "Cycle Inspection / Initial Inspection"}, {"date": "2023-02-17", "score": 15.0, "grade": "Z", "viol_cnt": 4, "is_closed": false, "type": "Cycle Inspection / Reopening Inspection"}]}, {"camis": "50121736", "label": "DELICIAS MEXICANAS · Queens", "cuisine": "Mexican", "closed_cnt": 3, "ev_cnt": 6, "max_score": 20.0, "timeline": [{"date": "2022-08-26", "score": 0.0, "grade": "CLOSED", "viol_cnt": 4, "is_closed": true, "type": "Pre-permit (Operational) / Initial Inspection"}, {"date": "2022-08-31", "score": 19.0, "grade": "CLOSED", "viol_cnt": 4, "is_closed": true, "type": "Pre-permit (Operational) / Reopening Inspection"}, {"date": "2022-08-31", "score": 0, "grade": "CLOSED", "viol_cnt": 2, "is_closed": true, "type": "Administrative Miscellaneous / Reopening Inspection"}, {"date": "2022-09-02", "score": 20.0, "grade": "CLOSED", "viol_cnt": 4, "is_closed": true, "type": "Pre-permit (Operational) / Reopening Inspection"}, {"date": "2022-09-06", "score": 8.0, "grade": "P", "viol_cnt": 2, "is_closed": false, "type": "Pre-permit (Operational) / Reopening Inspection"}, {"date": "2023-02-06", "score": 12.0, "grade": "A", "viol_cnt": 2, "is_closed": false, "type": "Cycle Inspection / Initial Inspection"}]}, {"camis": "50114345", "label": "PHALIA · Manhattan", "cuisine": "Pakistani", "closed_cnt": 3, "ev_cnt": 5, "max_score": 118.0, "timeline": [{"date": "2022-06-27", "score": 57.0, "grade": "CLOSED", "viol_cnt": 5, "is_closed": true, "type": "Pre-permit (Operational) / Initial Inspection"}, {"date": "2022-07-06", "score": 35.0, "grade": "CLOSED", "viol_cnt": 4, "is_closed": true, "type": "Pre-permit (Operational) / Reopening Inspection"}, {"date": "2022-07-11", "score": 3.0, "grade": "P", "viol_cnt": 1, "is_closed": false, "type": "Pre-permit (Operational) / Reopening Inspection"}, {"date": "2023-02-06", "score": 118.0, "grade": "CLOSED", "viol_cnt": 12, "is_closed": true, "type": "Cycle Inspection / Re-inspection"}, {"date": "2023-02-11", "score": 3.0, "grade": "Z", "viol_cnt": 1, "is_closed": false, "type": "Cycle Inspection / Reopening Inspection"}]}, {"camis": "50122599", "label": "FARIDA · Manhattan", "cuisine": "Russian", "closed_cnt": 3, "ev_cnt": 5, "max_score": 112.0, "timeline": [{"date": "2022-06-06", "score": 112.0, "grade": "CLOSED", "viol_cnt": 8, "is_closed": true, "type": "Pre-permit (Operational) / Initial Inspection"}, {"date": "2022-06-15", "score": 33.0, "grade": "CLOSED", "viol_cnt": 2, "is_closed": true, "type": "Pre-permit (Operational) / Reopening Inspection"}, {"date": "2022-06-24", "score": 41.0, "grade": "CLOSED", "viol_cnt": 4, "is_closed": true, "type": "Pre-permit (Operational) / Reopening Inspection"}, {"date": "2022-07-07", "score": 14.0, "grade": "P", "viol_cnt": 4, "is_closed": false, "type": "Pre-permit (Operational) / Reopening Inspection"}, {"date": "2022-08-16", "score": 15.0, "grade": "B", "viol_cnt": 4, "is_closed": false, "type": "Pre-permit (Operational) / Re-inspection"}]}, {"camis": "50121125", "label": "PRINCE RESTAURANT AND SWEETS · Queens", "cuisine": "Indian", "closed_cnt": 3, "ev_cnt": 5, "max_score": 79.0, "timeline": [{"date": "2022-05-06", "score": 79.0, "grade": "CLOSED", "viol_cnt": 5, "is_closed": true, "type": "Pre-permit (Operational) / Initial Inspection"}, {"date": "2022-05-24", "score": 50.0, "grade": "CLOSED", "viol_cnt": 8, "is_closed": true, "type": "Pre-permit (Operational) / Reopening Inspection"}, {"date": "2022-05-31", "score": 37.0, "grade": "CLOSED", "viol_cnt": 5, "is_closed": true, "type": "Pre-permit (Operational) / Reopening Inspection"}, {"date": "2022-06-02", "score": 9.0, "grade": "P", "viol_cnt": 3, "is_closed": false, "type": "Pre-permit (Operational) / Reopening Inspection"}, {"date": "2022-08-04", "score": 43.0, "grade": "C", "viol_cnt": 6, "is_closed": false, "type": "Pre-permit (Operational) / Re-inspection"}]}]};
+    const FONT = "-apple-system, PingFang SC, Noto Sans SC, sans-serif";
+    const HOVER = { bgcolor: "#1C1917", bordercolor: "#1C1917", font: { color: "#FFFDF9", size: 12.5, family: FONT } };
+    let view = "timeline";
+    const sel = document.getElementById("restSelect");
+    DATA.top_repeats.forEach((r, idx) => {
+      const opt = document.createElement("option");
+      opt.value = idx;
+      opt.textContent = `关停${r.closed_cnt}次 · ${r.label}`;
+      sel.appendChild(opt);
+    });
+
+    document.querySelectorAll(".tab").forEach(b => {
+      b.addEventListener("click", () => {
+        view = b.dataset.view;
+        document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x.dataset.view === view));
+        sel.style.display = view === "timeline" ? "inline-block" : "none";
+        render();
+      });
+    });
+    sel.addEventListener("change", render);
+
+    function render() {
+      if (view === "timeline") {
+        const item = DATA.top_repeats[Number(sel.value) || 0];
+        const tl = item.timeline;
+        const maxY = Math.max(42, ...tl.map(e => e.score)) * 1.14;
+        const traceLine = {
+          x: tl.map(e => e.date),
+          y: tl.map(e => e.score),
+          mode: "lines+markers+text",
+          text: tl.map(e => e.is_closed ? "Closed" : ""),
+          textposition: "top center",
+          textfont: { size: 11, color: "#BE123C", family: FONT },
+          line: { color: "#44403C", width: 2.5, shape: "spline" },
+          marker: {
+            size: tl.map(e => e.is_closed ? 13 : 9),
+            symbol: tl.map(e => e.is_closed ? "diamond" : "circle"),
+            color: tl.map(e => e.is_closed ? "#BE123C" : (e.grade === "A" ? "#0F766E" : "#D97706")),
+            line: { color: "#FFFBEB", width: 2 }
+          },
+          customdata: tl.map(e => [e.grade, e.viol_cnt, e.type, e.is_closed ? "勒令关停" : "常规"]),
+          hovertemplate:
+            "<b>%{x}</b> · %{customdata[3]}<br>" +
+            "扣分 <b>%{y}</b>（评级 %{customdata[0]} · %{customdata[1]} 条违规）<br>" +
+            "%{customdata[2]}<extra></extra>"
+        };
+        Plotly.newPlot("chart", [traceLine], {
+          paper_bgcolor: "rgba(0,0,0,0)",
+          plot_bgcolor: "rgba(0,0,0,0)",
+          margin: { l: 52, r: 24, t: 22, b: 44 },
+          font: { family: FONT, color: "#57534E", size: 12 },
+          xaxis: { showgrid: false },
+          yaxis: { title: "检查扣分", showgrid: true, gridcolor: "#EFE9DF", zeroline: false, range: [0, maxY] },
+          shapes: [
+            { type: "line", x0: 0, x1: 1, xref: "paper", y0: 13, y1: 13, line: { color: "#0F766E", width: 1.2, dash: "dot" } },
+            { type: "line", x0: 0, x1: 1, xref: "paper", y0: 27, y1: 27, line: { color: "#BE123C", width: 1.2, dash: "dot" } }
+          ],
+          annotations: [
+            { x: 0.99, y: 13, xref: "paper", xanchor: "right", yanchor: "bottom", showarrow: false, text: "A 级线 (13)", font: { size: 11, color: "#0F766E" } },
+            { x: 0.99, y: 27, xref: "paper", xanchor: "right", yanchor: "bottom", showarrow: false, text: "C 级线 (27)", font: { size: 11, color: "#BE123C" } }
+          ],
+          hoverlabel: HOVER
+        }, { displayModeBar: false, responsive: true });
+      } else {
+        const labels = [...DATA.dist.labels].reverse();
+        const counts = [...DATA.dist.counts].reverse();
+        const pcts = [...DATA.dist.pcts].reverse();
+        const trace = {
+          y: labels,
+          x: counts,
+          customdata: pcts,
+          orientation: "h",
+          type: "bar",
+          width: 0.48,
+          marker: { color: ["#9F1239", "#BE123C", "#D97706", "#0F766E"], opacity: 0.88 },
+          text: counts.map((c, i) => ` ${c.toLocaleString()} 家 (${pcts[i]}%)`),
+          textposition: "outside",
+          textfont: { size: 12, color: "#1C1917" },
+          hovertemplate: "<b>累计关停 %{y}</b><br>%{x:,} 家（%{customdata:.2f}%）<extra></extra>"
+        };
+        Plotly.newPlot("chart", [trace], {
+          paper_bgcolor: "rgba(0,0,0,0)",
+          plot_bgcolor: "rgba(0,0,0,0)",
+          margin: { l: 74, r: 96, t: 20, b: 44 },
+          font: { family: FONT, color: "#57534E", size: 12 },
+          xaxis: { title: "餐厅数量 (家)", showgrid: true, gridcolor: "#EFE9DF", zeroline: false, range: [0, Math.max(...counts) * 1.22] },
+          yaxis: { showgrid: false, tickfont: { size: 13, color: "#1C1917" } },
+          hoverlabel: HOVER
+        }, { displayModeBar: false, responsive: true });
+      }
+    }
+    render();
+  </script>
+</body>
+</html>

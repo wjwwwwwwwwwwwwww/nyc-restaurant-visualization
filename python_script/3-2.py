@@ -60,7 +60,7 @@ for y in valid_years:
         else:
             r_z_med.append(None); r_z_mea.append(None)
             if is_pandemic_pause(y, m):
-                r_t_med.append("记录稀少"); r_t_mea.append("记录稀少")
+                r_t_med.append("—"); r_t_mea.append("—")
                 r_h_med.append(f"<b>{y} 年 {m} 月</b><br>疫情期检查量下降，本时段记录不足 3 条，未达显示阈值<extra></extra>")
                 r_h_mea.append(f"<b>{y} 年 {m} 月</b><br>疫情期检查量下降，本时段记录不足 3 条，未达显示阈值<extra></extra>")
             else:
@@ -114,8 +114,16 @@ fig.update_layout(
     hoverlabel=dict(bgcolor="white", bordercolor="#E5E7EB", font=dict(family="Inter", size=15, color="#1F2937"))
 )
 
-# 底层加灰底 (让 None 显示为灰色)
-fig.add_shape(type="rect", x0=-0.5, y0=-0.5, x1=11.5, y1=len(valid_years)-0.5, fillcolor="rgba(229, 231, 235, 0.4)", line_width=0, layer="below")
+# 底层加暖米色底 (让 None 显示为柔和暖灰)
+fig.add_shape(type="rect", x0=-0.5, y0=-0.5, x1=11.5, y1=len(valid_years)-0.5, fillcolor="rgba(243, 237, 226, 0.65)", line_width=0, layer="below")
+
+# 疫情停检期统一居中标签，避免多格重复文字拥挤
+for x_pos, y_pos in [(7, 4), (2.5, 5)]:
+    fig.add_annotation(
+        x=x_pos, y=y_pos, text="疫情期停检 · 记录稀少", showarrow=False,
+        font=dict(size=12, color="#8a6a4f", family="Noto Sans SC, Inter, sans-serif"),
+        bgcolor="rgba(255,251,235,0.88)", bordercolor="#E7DCCB", borderwidth=1, borderpad=5
+    )
 
 html_content = pio.to_html(fig, include_plotlyjs="../assets/plotly.min.js", full_html=False, config={"displayModeBar": False, "responsive": True})
 

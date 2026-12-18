@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>5-4 菜系 × 核心违规交叉矩阵</title>
+  <script charset="utf-8" src="../assets/plotly.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      background: #FFFBEB;
+      margin: 0;
+      padding: 16px 26px 18px;
+      font-family: -apple-system, 'PingFang SC', 'Noto Sans SC', 'Inter', sans-serif;
+      color: #1C1917;
+      font-variant-numeric: tabular-nums;
+    }
+    .wrap { max-width: 1060px; margin: 0 auto; }
+    .header-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #EAE2D6;
+    }
+    .scale-hint {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+      color: #78716C;
+    }
+    .grad-bar {
+      width: 110px;
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #CCFBF1 0%, #FAF5EC 45%, #FDBA74 75%, #BE123C 100%);
+    }
+    .tabs { display: flex; gap: 16px; }
+    .tab {
+      background: none;
+      border: none;
+      padding: 4px 2px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #78716C;
+      cursor: pointer;
+      position: relative;
+    }
+    .tab.active { color: #9A3412; }
+    .tab.active::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 0; bottom: -11px;
+      height: 2px;
+      background: #9A3412;
+    }
+    #chart { width: 100%; height: 520px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header-bar">
+      <div class="scale-hint" id="scaleHint">
+        <span>低于均值</span><span class="grad-bar" id="gradBar"></span><span>显著高于均值</span>
+      </div>
+      <div class="tabs">
+        <button class="tab active" data-mode="lift">超额风险 (Lift)</button>
+        <button class="tab" data-mode="pct">菜系内占比 (%)</button>
+        <button class="tab" data-mode="cnt">绝对条数</button>
+      </div>
+    </div>
+    <div id="chart"></div>
+  </div>
+  <script>
+    const DATA = {"c_labels": ["美餐", "中餐", "咖啡/茶饮", "披萨", "意餐", "拉美餐", "墨西哥餐", "烘焙/甜点", "加勒比餐", "日料", "炸鸡", "西班牙餐", "甜甜圈", "三明治", "汉堡"], "v_labels": ["鼠患<br><span style='font-size:10px;color:#78716C'>04L</span>", "蟑螂<br><span style='font-size:10px;color:#78716C'>04M</span>", "苍蝇<br><span style='font-size:10px;color:#78716C'>04N</span>", "防虫缺失<br><span style='font-size:10px;color:#78716C'>08A</span>", "冷藏温控<br><span style='font-size:10px;color:#78716C'>02G</span>", "热藏温控<br><span style='font-size:10px;color:#78716C'>02B</span>", "接触面消毒<br><span style='font-size:10px;color:#78716C'>06D</span>", "交叉污染<br><span style='font-size:10px;color:#78716C'>06C</span>"], "v_plain": ["04L 鼠患", "04M 蟑螂", "04N 苍蝇", "08A 防虫缺失", "02G 冷藏温控", "02B 热藏温控", "06D 接触面消毒", "06C 交叉污染"], "c_totals": [18459, 10098, 6768, 6308, 3944, 3831, 3819, 3759, 3566, 3460, 2799, 2586, 2423, 2192, 1974], "z_lift": [[0.87, 0.62, 1.14, 0.94, 0.94, 0.68, 1.39, 0.9], [1.23, 1.51, 0.66, 1.05, 1.32, 1.52, 0.62, 1.27], [0.79, 0.3, 1.05, 0.84, 0.79, 0.42, 1.46, 0.91], [1.24, 1.11, 0.77, 1.08, 1.1, 1.73, 0.67, 0.86], [1.09, 0.98, 1.1, 1.04, 1.13, 0.7, 1.23, 1.13], [0.85, 1.66, 1.1, 0.99, 0.98, 1.4, 0.76, 1.06], [0.98, 1.42, 0.97, 1.05, 0.97, 0.85, 0.87, 1.04], [1.24, 1.26, 1.15, 1.2, 0.76, 1.19, 0.72, 1.19], [1.31, 1.52, 1.36, 1.26, 0.76, 1.97, 0.37, 0.64], [1.16, 1.13, 0.64, 1.01, 1.02, 1.4, 1.09, 1.03], [1.04, 0.73, 1.18, 1.11, 0.82, 1.05, 0.72, 0.88], [1.03, 1.61, 0.9, 1.06, 0.91, 1.58, 0.77, 0.93], [0.46, 0.32, 0.96, 0.66, 0.9, 0.14, 1.5, 1.22], [0.93, 0.93, 0.86, 0.92, 1.41, 0.79, 1.27, 0.78], [0.58, 0.63, 1.37, 0.92, 1.15, 0.51, 1.25, 0.87]], "z_pct": [[5.75, 1.19, 4.6, 9.81, 4.9, 3.26, 10.72, 5.38], [8.15, 2.89, 2.65, 10.98, 6.87, 7.32, 4.78, 7.56], [5.19, 0.58, 4.26, 8.76, 4.09, 2.04, 11.26, 5.42], [8.21, 2.14, 3.12, 11.24, 5.72, 8.37, 5.18, 5.12], [7.18, 1.88, 4.46, 10.8, 5.88, 3.4, 9.51, 6.77], [5.59, 3.18, 4.46, 10.31, 5.12, 6.76, 5.9, 6.32], [6.49, 2.72, 3.93, 10.97, 5.05, 4.08, 6.7, 6.21], [8.19, 2.42, 4.66, 12.48, 3.96, 5.72, 5.56, 7.13], [8.67, 2.92, 5.5, 13.12, 3.95, 9.51, 2.89, 3.84], [7.66, 2.17, 2.57, 10.55, 5.29, 6.76, 8.41, 6.13], [6.9, 1.39, 4.75, 11.54, 4.25, 5.07, 5.57, 5.25], [6.81, 3.09, 3.63, 11.06, 4.72, 7.62, 5.92, 5.53], [3.01, 0.62, 3.88, 6.89, 4.66, 0.66, 11.6, 7.3], [6.11, 1.78, 3.47, 9.58, 7.34, 3.83, 9.81, 4.65], [3.8, 1.22, 5.52, 9.57, 5.98, 2.48, 9.68, 5.22]], "z_cnt": [[1062, 220, 849, 1811, 905, 602, 1978, 993], [823, 292, 268, 1109, 694, 739, 483, 763], [351, 39, 288, 593, 277, 138, 762, 367], [518, 135, 197, 709, 361, 528, 327, 323], [283, 74, 176, 426, 232, 134, 375, 267], [214, 122, 171, 395, 196, 259, 226, 242], [248, 104, 150, 419, 193, 156, 256, 237], [308, 91, 175, 469, 149, 215, 209, 268], [309, 104, 196, 468, 141, 339, 103, 137], [265, 75, 89, 365, 183, 234, 291, 212], [193, 39, 133, 323, 119, 142, 156, 147], [176, 80, 94, 286, 122, 197, 153, 143], [73, 15, 94, 167, 113, 16, 281, 177], [134, 39, 76, 210, 161, 84, 215, 102], [75, 24, 109, 189, 118, 49, 191, 103]]};
+    const FONT = "-apple-system, PingFang SC, Noto Sans SC, sans-serif";
+    let mode = "lift";
+
+    document.querySelectorAll(".tab").forEach(b => {
+      b.addEventListener("click", () => {
+        mode = b.dataset.mode;
+        document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x.dataset.mode === mode));
+        render();
+      });
+    });
+
+    function render() {
+      const hint = document.getElementById("scaleHint");
+      let z, text, colorscale, zmid = null;
+      if (mode === "lift") {
+        z = DATA.z_lift;
+        text = z.map(r => r.map(v => v >= 1.35 ? `<b>${v.toFixed(2)}x</b>` : `${v.toFixed(2)}x`));
+        colorscale = [[0, "#CCFBF1"], [0.42, "#FAF5EC"], [0.72, "#FDBA74"], [0.9, "#E11D48"], [1, "#9F1239"]];
+        zmid = 1.0;
+        hint.innerHTML = '<span>低于大盘</span><span class="grad-bar"></span><span>高于大盘 (>1.0x)</span>';
+      } else if (mode === "pct") {
+        z = DATA.z_pct;
+        text = z.map(r => r.map(v => v.toFixed(1) + "%"));
+        colorscale = [[0, "#FAF5EC"], [0.45, "#FDE6C4"], [0.78, "#EA580C"], [1, "#9F1239"]];
+        hint.innerHTML = '<span>低占比</span><span class="grad-bar" style="background:linear-gradient(90deg,#FAF5EC,#FDE6C4,#EA580C,#9F1239)"></span><span>高占比</span>';
+      } else {
+        z = DATA.z_cnt;
+        text = z.map(r => r.map(v => v.toLocaleString()));
+        colorscale = [[0, "#FAF5EC"], [0.45, "#FDE6C4"], [0.78, "#EA580C"], [1, "#9F1239"]];
+        hint.innerHTML = '<span>低频</span><span class="grad-bar" style="background:linear-gradient(90deg,#FAF5EC,#FDE6C4,#EA580C,#9F1239)"></span><span>高频</span>';
+      }
+
+      const customdata = DATA.c_labels.map((_, i) =>
+        DATA.v_plain.map((vp, j) => [vp, DATA.z_lift[i][j], DATA.z_pct[i][j], DATA.z_cnt[i][j], DATA.c_totals[i]])
+      );
+
+      const trace = {
+        x: DATA.v_labels,
+        y: DATA.c_labels,
+        z: z,
+        zmid: zmid,
+        text: text,
+        texttemplate: "%{text}",
+        textfont: { size: 11, family: FONT },
+        customdata: customdata,
+        type: "heatmap",
+        colorscale: colorscale,
+        showscale: false,
+        xgap: 5,
+        ygap: 5,
+        hovertemplate:
+          "<b>%{y}</b> × <b>%{customdata[0]}</b><br>" +
+          "超额风险 <b>%{customdata[1]:.2f}x</b> · 占比 <b>%{customdata[2]:.1f}%</b><br>" +
+          "违规 <b>%{customdata[3]:,}</b> / %{customdata[4]:,} 条<extra></extra>"
+      };
+
+      Plotly.newPlot("chart", [trace], {
+        paper_bgcolor: "rgba(0,0,0,0)",
+        plot_bgcolor: "rgba(0,0,0,0)",
+        margin: { l: 96, r: 12, t: 10, b: 64 },
+        font: { family: FONT, color: "#1C1917", size: 12 },
+        xaxis: { side: "bottom", showgrid: false, tickfont: { size: 12, color: "#1C1917" } },
+        yaxis: { autorange: "reversed", showgrid: false, tickfont: { size: 12, color: "#1C1917" } },
+        hoverlabel: { bgcolor: "#1C1917", bordercolor: "#1C1917", font: { color: "#FFFDF9", size: 12.5, family: FONT } }
+      }, { displayModeBar: false, responsive: true });
+    }
+    render();
+  </script>
+</body>
+</html>

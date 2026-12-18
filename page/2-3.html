@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>2-3 街区（NTA）高风险餐饮雷达</title>
+  <script charset="utf-8" src="../assets/plotly.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      background: #FFFBEB;
+      margin: 0;
+      padding: 16px 26px 18px;
+      font-family: -apple-system, 'PingFang SC', 'Noto Sans SC', 'Inter', sans-serif;
+      color: #1C1917;
+      font-variant-numeric: tabular-nums;
+    }
+    .wrap { max-width: 1060px; margin: 0 auto; }
+    .header-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #EAE2D6;
+    }
+    .pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .pill {
+      border: 1px solid transparent;
+      background: transparent;
+      color: #78716C;
+      border-radius: 999px;
+      padding: 4px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all .15s;
+    }
+    .pill:hover { color: #1C1917; background: rgba(28, 25, 23, 0.04); }
+    .pill.active { background: #1C1917; color: #FFFDF9; }
+    .right-ctrl { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .search {
+      border: 1px solid #E5DDD0;
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      width: 148px;
+      background: #FFFDF9;
+      color: #1C1917;
+      outline: none;
+    }
+    .search:focus { border-color: #9A3412; }
+    .tabs { display: flex; gap: 14px; }
+    .tab {
+      background: none;
+      border: none;
+      padding: 4px 2px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #78716C;
+      cursor: pointer;
+      position: relative;
+    }
+    .tab.active { color: #9A3412; }
+    .tab.active::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 0; bottom: -11px;
+      height: 2px;
+      background: #9A3412;
+    }
+    #chart { width: 100%; height: 485px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="header-bar">
+      <div class="pills" id="boroChips"></div>
+      <div class="right-ctrl">
+        <input type="text" id="ntaSearch" class="search" placeholder="定位街区 (如 MN17)">
+        <div class="tabs">
+          <button class="tab active" data-y="closed_pct">关停率</button>
+          <button class="tab" data-y="mean_score">平均扣分</button>
+        </div>
+      </div>
+    </div>
+    <div id="chart"></div>
+  </div>
+  <script>
+    const DATA = {"items": [{"nta": "MN09", "boro": "Manhattan", "ev_n": 245, "rest_n": 144, "crit_pct": 53.05, "closed_pct": 4.9, "mean_score": 12.32}, {"nta": "MN19", "boro": "Manhattan", "ev_n": 790, "rest_n": 475, "crit_pct": 53.29, "closed_pct": 1.52, "mean_score": 11.55}, {"nta": "QN29", "boro": "Queens", "ev_n": 405, "rest_n": 239, "crit_pct": 53.73, "closed_pct": 4.2, "mean_score": 14.37}, {"nta": "QN10", "boro": "Queens", "ev_n": 85, "rest_n": 52, "crit_pct": 49.72, "closed_pct": 1.18, "mean_score": 9.94}, {"nta": "MN15", "boro": "Manhattan", "ev_n": 779, "rest_n": 476, "crit_pct": 52.57, "closed_pct": 1.93, "mean_score": 12.22}, {"nta": "MN17", "boro": "Manhattan", "ev_n": 2610, "rest_n": 1569, "crit_pct": 49.06, "closed_pct": 0.88, "mean_score": 10.24}, {"nta": "MN20", "boro": "Manhattan", "ev_n": 485, "rest_n": 284, "crit_pct": 53.54, "closed_pct": 3.3, "mean_score": 12.28}, {"nta": "MN27", "boro": "Manhattan", "ev_n": 816, "rest_n": 493, "crit_pct": 56.05, "closed_pct": 3.19, "mean_score": 12.76}, {"nta": "QN61", "boro": "Queens", "ev_n": 316, "rest_n": 178, "crit_pct": 50.12, "closed_pct": 3.48, "mean_score": 12.7}, {"nta": "BX63", "boro": "Bronx", "ev_n": 265, "rest_n": 131, "crit_pct": 49.39, "closed_pct": 1.13, "mean_score": 9.72}, {"nta": "MN24", "boro": "Manhattan", "ev_n": 1078, "rest_n": 624, "crit_pct": 52.05, "closed_pct": 2.04, "mean_score": 11.72}, {"nta": "BX33", "boro": "Bronx", "ev_n": 65, "rest_n": 39, "crit_pct": 54.45, "closed_pct": 6.15, "mean_score": 13.82}, {"nta": "QN50", "boro": "Queens", "ev_n": 99, "rest_n": 62, "crit_pct": 57.28, "closed_pct": 8.08, "mean_score": 18.06}, {"nta": "BK69", "boro": "Brooklyn", "ev_n": 196, "rest_n": 122, "crit_pct": 52.9, "closed_pct": 3.57, "mean_score": 12.65}, {"nta": "MN23", "boro": "Manhattan", "ev_n": 1179, "rest_n": 729, "crit_pct": 53.07, "closed_pct": 1.53, "mean_score": 12.08}, {"nta": "MN22", "boro": "Manhattan", "ev_n": 830, "rest_n": 522, "crit_pct": 54.05, "closed_pct": 3.37, "mean_score": 13.19}, {"nta": "QN22", "boro": "Queens", "ev_n": 631, "rest_n": 408, "crit_pct": 56.7, "closed_pct": 5.07, "mean_score": 15.56}, {"nta": "BX41", "boro": "Bronx", "ev_n": 104, "rest_n": 67, "crit_pct": 56.51, "closed_pct": 2.88, "mean_score": 14.05}, {"nta": "MN36", "boro": "Manhattan", "ev_n": 241, "rest_n": 153, "crit_pct": 53.13, "closed_pct": 3.32, "mean_score": 14.16}, {"nta": "SI11", "boro": "Staten Island", "ev_n": 138, "rest_n": 85, "crit_pct": 48.72, "closed_pct": 0.72, "mean_score": 11.12}, {"nta": "QN26", "boro": "Queens", "ev_n": 235, "rest_n": 138, "crit_pct": 55.23, "closed_pct": 4.68, "mean_score": 15.29}, {"nta": "BX44", "boro": "Bronx", "ev_n": 116, "rest_n": 73, "crit_pct": 53.22, "closed_pct": 7.76, "mean_score": 14.96}, {"nta": "BK96", "boro": "Brooklyn", "ev_n": 145, "rest_n": 77, "crit_pct": 53.63, "closed_pct": 8.28, "mean_score": 17.7}, {"nta": "QN46", "boro": "Queens", "ev_n": 248, "rest_n": 154, "crit_pct": 54.85, "closed_pct": 0.81, "mean_score": 11.12}, {"nta": "MN34", "boro": "Manhattan", "ev_n": 189, "rest_n": 136, "crit_pct": 49.53, "closed_pct": 1.06, "mean_score": 13.38}, {"nta": "QN53", "boro": "Queens", "ev_n": 170, "rest_n": 105, "crit_pct": 52.63, "closed_pct": 1.76, "mean_score": 13.28}, {"nta": "MN40", "boro": "Manhattan", "ev_n": 438, "rest_n": 263, "crit_pct": 52.53, "closed_pct": 2.05, "mean_score": 12.52}, {"nta": "BK37", "boro": "Brooklyn", "ev_n": 747, "rest_n": 408, "crit_pct": 50.51, "closed_pct": 2.01, "mean_score": 10.5}, {"nta": "BX46", "boro": "Bronx", "ev_n": 70, "rest_n": 42, "crit_pct": 48.62, "closed_pct": 1.43, "mean_score": 10.94}, {"nta": "QN17", "boro": "Queens", "ev_n": 335, "rest_n": 200, "crit_pct": 50.0, "closed_pct": 2.99, "mean_score": 12.99}, {"nta": "QN70", "boro": "Queens", "ev_n": 632, "rest_n": 398, "crit_pct": 53.98, "closed_pct": 2.06, "mean_score": 12.62}, {"nta": "BK63", "boro": "Brooklyn", "ev_n": 112, "rest_n": 59, "crit_pct": 48.91, "closed_pct": 4.46, "mean_score": 10.71}, {"nta": "BX10", "boro": "Bronx", "ev_n": 116, "rest_n": 66, "crit_pct": 52.78, "closed_pct": 4.31, "mean_score": 13.57}, {"nta": "QN98", "boro": "Queens", "ev_n": 283, "rest_n": 129, "crit_pct": 42.36, "closed_pct": 0.35, "mean_score": 7.69}, {"nta": "BX52", "boro": "Bronx", "ev_n": 137, "rest_n": 77, "crit_pct": 51.19, "closed_pct": 4.38, "mean_score": 13.43}, {"nta": "BK42", "boro": "Brooklyn", "ev_n": 343, "rest_n": 186, "crit_pct": 50.53, "closed_pct": 5.54, "mean_score": 13.1}, {"nta": "QN56", "boro": "Queens", "ev_n": 85, "rest_n": 50, "crit_pct": 52.97, "closed_pct": 4.71, "mean_score": 12.38}, {"nta": "BX06", "boro": "Bronx", "ev_n": 172, "rest_n": 107, "crit_pct": 52.83, "closed_pct": 2.91, "mean_score": 12.39}, {"nta": "QN08", "boro": "Queens", "ev_n": 85, "rest_n": 55, "crit_pct": 51.58, "closed_pct": 0.0, "mean_score": 12.39}, {"nta": "MN13", "boro": "Manhattan", "ev_n": 1166, "rest_n": 706, "crit_pct": 51.12, "closed_pct": 2.06, "mean_score": 12.14}, {"nta": "BK73", "boro": "Brooklyn", "ev_n": 628, "rest_n": 400, "crit_pct": 52.76, "closed_pct": 1.91, "mean_score": 11.54}, {"nta": "MN32", "boro": "Manhattan", "ev_n": 304, "rest_n": 188, "crit_pct": 54.01, "closed_pct": 5.59, "mean_score": 13.76}, {"nta": "BX03", "boro": "Bronx", "ev_n": 76, "rest_n": 46, "crit_pct": 51.65, "closed_pct": 0.0, "mean_score": 11.57}, {"nta": "QN47", "boro": "Queens", "ev_n": 65, "rest_n": 42, "crit_pct": 44.24, "closed_pct": 0.0, "mean_score": 10.77}, {"nta": "QN72", "boro": "Queens", "ev_n": 247, "rest_n": 145, "crit_pct": 51.77, "closed_pct": 1.21, "mean_score": 12.26}, {"nta": "SI14", "boro": "Staten Island", "ev_n": 55, "rest_n": 28, "crit_pct": 39.16, "closed_pct": 5.45, "mean_score": 11.64}, {"nta": "MN12", "boro": "Manhattan", "ev_n": 557, "rest_n": 330, "crit_pct": 52.19, "closed_pct": 2.87, "mean_score": 12.11}, {"nta": "BK28", "boro": "Brooklyn", "ev_n": 363, "rest_n": 206, "crit_pct": 51.97, "closed_pct": 3.86, "mean_score": 13.27}, {"nta": "QN20", "boro": "Queens", "ev_n": 333, "rest_n": 208, "crit_pct": 50.47, "closed_pct": 2.1, "mean_score": 11.65}, {"nta": "BK83", "boro": "Brooklyn", "ev_n": 129, "rest_n": 74, "crit_pct": 53.89, "closed_pct": 5.43, "mean_score": 13.98}, {"nta": "QN41", "boro": "Queens", "ev_n": 91, "rest_n": 55, "crit_pct": 49.63, "closed_pct": 0.0, "mean_score": 13.58}, {"nta": "QN31", "boro": "Queens", "ev_n": 602, "rest_n": 380, "crit_pct": 54.71, "closed_pct": 2.16, "mean_score": 13.39}, {"nta": "BK45", "boro": "Brooklyn", "ev_n": 154, "rest_n": 85, "crit_pct": 57.07, "closed_pct": 2.6, "mean_score": 12.06}, {"nta": "BK29", "boro": "Brooklyn", "ev_n": 197, "rest_n": 107, "crit_pct": 52.33, "closed_pct": 5.08, "mean_score": 13.98}, {"nta": "BK09", "boro": "Brooklyn", "ev_n": 172, "rest_n": 101, "crit_pct": 52.2, "closed_pct": 1.74, "mean_score": 12.88}, {"nta": "QN55", "boro": "Queens", "ev_n": 329, "rest_n": 165, "crit_pct": 49.88, "closed_pct": 3.04, "mean_score": 11.45}, {"nta": "QN45", "boro": "Queens", "ev_n": 97, "rest_n": 61, "crit_pct": 50.87, "closed_pct": 2.06, "mean_score": 14.29}, {"nta": "MN25", "boro": "Manhattan", "ev_n": 778, "rest_n": 445, "crit_pct": 49.27, "closed_pct": 1.54, "mean_score": 11.13}, {"nta": "MN21", "boro": "Manhattan", "ev_n": 341, "rest_n": 199, "crit_pct": 53.97, "closed_pct": 2.64, "mean_score": 12.23}, {"nta": "BK34", "boro": "Brooklyn", "ev_n": 486, "rest_n": 269, "crit_pct": 54.15, "closed_pct": 5.56, "mean_score": 14.57}, {"nta": "BK82", "boro": "Brooklyn", "ev_n": 218, "rest_n": 121, "crit_pct": 50.99, "closed_pct": 1.83, "mean_score": 12.19}, {"nta": "QN51", "boro": "Queens", "ev_n": 267, "rest_n": 170, "crit_pct": 52.42, "closed_pct": 2.62, "mean_score": 14.27}, {"nta": "BK33", "boro": "Brooklyn", "ev_n": 280, "rest_n": 176, "crit_pct": 55.14, "closed_pct": 2.86, "mean_score": 12.52}, {"nta": "BK88", "boro": "Brooklyn", "ev_n": 164, "rest_n": 93, "crit_pct": 53.39, "closed_pct": 4.27, "mean_score": 15.06}, {"nta": "MN14", "boro": "Manhattan", "ev_n": 277, "rest_n": 164, "crit_pct": 52.45, "closed_pct": 2.17, "mean_score": 11.55}, {"nta": "QN54", "boro": "Queens", "ev_n": 204, "rest_n": 120, "crit_pct": 52.17, "closed_pct": 1.96, "mean_score": 13.31}, {"nta": "BX27", "boro": "Bronx", "ev_n": 107, "rest_n": 66, "crit_pct": 54.01, "closed_pct": 1.87, "mean_score": 12.94}, {"nta": "QN68", "boro": "Queens", "ev_n": 126, "rest_n": 72, "crit_pct": 53.35, "closed_pct": 4.76, "mean_score": 13.08}, {"nta": "BK95", "boro": "Brooklyn", "ev_n": 141, "rest_n": 78, "crit_pct": 50.14, "closed_pct": 5.67, "mean_score": 12.39}, {"nta": "QN63", "boro": "Queens", "ev_n": 241, "rest_n": 139, "crit_pct": 50.23, "closed_pct": 3.32, "mean_score": 13.4}, {"nta": "MN11", "boro": "Manhattan", "ev_n": 154, "rest_n": 92, "crit_pct": 51.44, "closed_pct": 2.6, "mean_score": 12.73}, {"nta": "QN49", "boro": "Queens", "ev_n": 100, "rest_n": 60, "crit_pct": 49.01, "closed_pct": 1.0, "mean_score": 10.89}, {"nta": "QN15", "boro": "Queens", "ev_n": 59, "rest_n": 36, "crit_pct": 50.98, "closed_pct": 3.39, "mean_score": 12.54}, {"nta": "MN33", "boro": "Manhattan", "ev_n": 191, "rest_n": 117, "crit_pct": 53.07, "closed_pct": 3.14, "mean_score": 14.33}, {"nta": "BX29", "boro": "Bronx", "ev_n": 160, "rest_n": 98, "crit_pct": 51.12, "closed_pct": 0.62, "mean_score": 11.46}, {"nta": "BK60", "boro": "Brooklyn", "ev_n": 250, "rest_n": 150, "crit_pct": 53.54, "closed_pct": 4.4, "mean_score": 14.48}, {"nta": "BK78", "boro": "Brooklyn", "ev_n": 244, "rest_n": 153, "crit_pct": 49.83, "closed_pct": 1.23, "mean_score": 11.07}, {"nta": "BX17", "boro": "Bronx", "ev_n": 81, "rest_n": 46, "crit_pct": 53.68, "closed_pct": 6.17, "mean_score": 14.26}, {"nta": "BK17", "boro": "Brooklyn", "ev_n": 206, "rest_n": 119, "crit_pct": 51.96, "closed_pct": 1.94, "mean_score": 12.64}, {"nta": "QN28", "boro": "Queens", "ev_n": 456, "rest_n": 286, "crit_pct": 50.77, "closed_pct": 2.63, "mean_score": 13.63}, {"nta": "QN57", "boro": "Queens", "ev_n": 92, "rest_n": 52, "crit_pct": 51.52, "closed_pct": 4.35, "mean_score": 12.05}, {"nta": "BK61", "boro": "Brooklyn", "ev_n": 388, "rest_n": 235, "crit_pct": 54.25, "closed_pct": 3.87, "mean_score": 13.25}, {"nta": "BK31", "boro": "Brooklyn", "ev_n": 483, "rest_n": 274, "crit_pct": 49.66, "closed_pct": 2.48, "mean_score": 11.64}, {"nta": "BK38", "boro": "Brooklyn", "ev_n": 534, "rest_n": 298, "crit_pct": 51.89, "closed_pct": 3.37, "mean_score": 11.8}, {"nta": "QN30", "boro": "Queens", "ev_n": 120, "rest_n": 74, "crit_pct": 51.15, "closed_pct": 0.83, "mean_score": 11.07}, {"nta": "MN35", "boro": "Manhattan", "ev_n": 182, "rest_n": 114, "crit_pct": 57.01, "closed_pct": 4.95, "mean_score": 14.71}, {"nta": "BX05", "boro": "Bronx", "ev_n": 112, "rest_n": 72, "crit_pct": 54.71, "closed_pct": 0.89, "mean_score": 13.49}, {"nta": "BK19", "boro": "Brooklyn", "ev_n": 79, "rest_n": 47, "crit_pct": 51.97, "closed_pct": 6.33, "mean_score": 14.2}, {"nta": "BX14", "boro": "Bronx", "ev_n": 101, "rest_n": 66, "crit_pct": 55.56, "closed_pct": 2.97, "mean_score": 16.54}, {"nta": "BK64", "boro": "Brooklyn", "ev_n": 185, "rest_n": 118, "crit_pct": 55.44, "closed_pct": 2.7, "mean_score": 12.91}, {"nta": "MN01", "boro": "Manhattan", "ev_n": 180, "rest_n": 116, "crit_pct": 55.94, "closed_pct": 2.78, "mean_score": 14.27}, {"nta": "MN06", "boro": "Manhattan", "ev_n": 53, "rest_n": 38, "crit_pct": 56.95, "closed_pct": 1.89, "mean_score": 14.4}, {"nta": "BK50", "boro": "Brooklyn", "ev_n": 169, "rest_n": 92, "crit_pct": 46.47, "closed_pct": 5.33, "mean_score": 12.67}, {"nta": "QN19", "boro": "Queens", "ev_n": 97, "rest_n": 54, "crit_pct": 51.3, "closed_pct": 2.06, "mean_score": 10.73}, {"nta": "SI36", "boro": "Staten Island", "ev_n": 70, "rest_n": 43, "crit_pct": 55.31, "closed_pct": 0.0, "mean_score": 11.29}, {"nta": "BK41", "boro": "Brooklyn", "ev_n": 83, "rest_n": 44, "crit_pct": 55.64, "closed_pct": 9.64, "mean_score": 15.43}, {"nta": "BX62", "boro": "Bronx", "ev_n": 104, "rest_n": 68, "crit_pct": 55.56, "closed_pct": 1.92, "mean_score": 15.02}, {"nta": "BK35", "boro": "Brooklyn", "ev_n": 185, "rest_n": 109, "crit_pct": 50.73, "closed_pct": 5.95, "mean_score": 13.11}, {"nta": "BX34", "boro": "Bronx", "ev_n": 146, "rest_n": 86, "crit_pct": 51.36, "closed_pct": 4.79, "mean_score": 14.34}, {"nta": "BX22", "boro": "Bronx", "ev_n": 77, "rest_n": 42, "crit_pct": 51.98, "closed_pct": 5.19, "mean_score": 13.39}, {"nta": "BK68", "boro": "Brooklyn", "ev_n": 207, "rest_n": 120, "crit_pct": 51.96, "closed_pct": 2.42, "mean_score": 11.48}, {"nta": "QN42", "boro": "Queens", "ev_n": 56, "rest_n": 37, "crit_pct": 51.03, "closed_pct": 1.79, "mean_score": 12.25}, {"nta": "BX36", "boro": "Bronx", "ev_n": 78, "rest_n": 48, "crit_pct": 57.53, "closed_pct": 5.13, "mean_score": 15.55}, {"nta": "MN31", "boro": "Manhattan", "ev_n": 407, "rest_n": 241, "crit_pct": 51.36, "closed_pct": 1.97, "mean_score": 11.87}, {"nta": "BK32", "boro": "Brooklyn", "ev_n": 331, "rest_n": 180, "crit_pct": 50.83, "closed_pct": 2.11, "mean_score": 12.03}, {"nta": "QN71", "boro": "Queens", "ev_n": 113, "rest_n": 71, "crit_pct": 55.73, "closed_pct": 2.65, "mean_score": 13.05}, {"nta": "QN35", "boro": "Queens", "ev_n": 106, "rest_n": 57, "crit_pct": 52.17, "closed_pct": 4.72, "mean_score": 12.55}, {"nta": "QN52", "boro": "Queens", "ev_n": 74, "rest_n": 43, "crit_pct": 52.63, "closed_pct": 5.41, "mean_score": 17.19}, {"nta": "BX59", "boro": "Bronx", "ev_n": 83, "rest_n": 59, "crit_pct": 55.08, "closed_pct": 3.61, "mean_score": 12.95}, {"nta": "QN05", "boro": "Queens", "ev_n": 59, "rest_n": 33, "crit_pct": 47.1, "closed_pct": 3.39, "mean_score": 13.08}, {"nta": "BK77", "boro": "Brooklyn", "ev_n": 387, "rest_n": 240, "crit_pct": 53.76, "closed_pct": 1.03, "mean_score": 11.86}, {"nta": "SI07", "boro": "Staten Island", "ev_n": 124, "rest_n": 79, "crit_pct": 50.8, "closed_pct": 1.61, "mean_score": 12.3}, {"nta": "QN37", "boro": "Queens", "ev_n": 73, "rest_n": 44, "crit_pct": 55.16, "closed_pct": 4.11, "mean_score": 14.51}, {"nta": "SI54", "boro": "Staten Island", "ev_n": 137, "rest_n": 86, "crit_pct": 48.7, "closed_pct": 0.73, "mean_score": 11.28}, {"nta": "QN06", "boro": "Queens", "ev_n": 62, "rest_n": 36, "crit_pct": 49.08, "closed_pct": 0.0, "mean_score": 11.81}, {"nta": "BX37", "boro": "Bronx", "ev_n": 126, "rest_n": 76, "crit_pct": 51.32, "closed_pct": 2.38, "mean_score": 12.14}, {"nta": "BX35", "boro": "Bronx", "ev_n": 73, "rest_n": 42, "crit_pct": 55.71, "closed_pct": 8.22, "mean_score": 14.84}, {"nta": "MN28", "boro": "Manhattan", "ev_n": 218, "rest_n": 128, "crit_pct": 54.39, "closed_pct": 3.67, "mean_score": 13.28}, {"nta": "QN62", "boro": "Queens", "ev_n": 52, "rest_n": 34, "crit_pct": 55.17, "closed_pct": 1.92, "mean_score": 13.13}, {"nta": "BK76", "boro": "Brooklyn", "ev_n": 340, "rest_n": 209, "crit_pct": 54.72, "closed_pct": 2.06, "mean_score": 11.78}, {"nta": "BX39", "boro": "Bronx", "ev_n": 156, "rest_n": 106, "crit_pct": 52.06, "closed_pct": 2.56, "mean_score": 12.65}, {"nta": "SI24", "boro": "Staten Island", "ev_n": 137, "rest_n": 83, "crit_pct": 48.62, "closed_pct": 1.46, "mean_score": 11.04}, {"nta": "BX55", "boro": "Bronx", "ev_n": 86, "rest_n": 53, "crit_pct": 48.58, "closed_pct": 4.65, "mean_score": 12.79}, {"nta": "QN43", "boro": "Queens", "ev_n": 67, "rest_n": 35, "crit_pct": 55.31, "closed_pct": 7.46, "mean_score": 13.03}, {"nta": "QN12", "boro": "Queens", "ev_n": 69, "rest_n": 41, "crit_pct": 52.52, "closed_pct": 1.45, "mean_score": 9.54}, {"nta": "BX43", "boro": "Bronx", "ev_n": 87, "rest_n": 61, "crit_pct": 54.81, "closed_pct": 1.15, "mean_score": 12.95}, {"nta": "BK43", "boro": "Brooklyn", "ev_n": 98, "rest_n": 60, "crit_pct": 47.93, "closed_pct": 3.06, "mean_score": 13.43}, {"nta": "BX01", "boro": "Bronx", "ev_n": 60, "rest_n": 36, "crit_pct": 60.53, "closed_pct": 5.0, "mean_score": 13.38}, {"nta": "QN38", "boro": "Queens", "ev_n": 73, "rest_n": 38, "crit_pct": 53.76, "closed_pct": 4.11, "mean_score": 11.79}, {"nta": "QN66", "boro": "Queens", "ev_n": 65, "rest_n": 41, "crit_pct": 41.67, "closed_pct": 0.0, "mean_score": 11.57}, {"nta": "BK75", "boro": "Brooklyn", "ev_n": 240, "rest_n": 141, "crit_pct": 50.08, "closed_pct": 3.33, "mean_score": 12.53}, {"nta": "QN48", "boro": "Queens", "ev_n": 60, "rest_n": 35, "crit_pct": 57.75, "closed_pct": 0.0, "mean_score": 12.38}, {"nta": "BK25", "boro": "Brooklyn", "ev_n": 169, "rest_n": 106, "crit_pct": 50.73, "closed_pct": 5.33, "mean_score": 13.82}, {"nta": "BK21", "boro": "Brooklyn", "ev_n": 119, "rest_n": 74, "crit_pct": 51.71, "closed_pct": 2.52, "mean_score": 13.5}, {"nta": "MN04", "boro": "Manhattan", "ev_n": 136, "rest_n": 91, "crit_pct": 53.78, "closed_pct": 1.47, "mean_score": 12.05}, {"nta": "SI28", "boro": "Staten Island", "ev_n": 74, "rest_n": 43, "crit_pct": 51.0, "closed_pct": 4.05, "mean_score": 13.59}, {"nta": "BK91", "boro": "Brooklyn", "ev_n": 114, "rest_n": 69, "crit_pct": 49.66, "closed_pct": 6.14, "mean_score": 14.47}, {"nta": "QN25", "boro": "Queens", "ev_n": 103, "rest_n": 59, "crit_pct": 50.37, "closed_pct": 1.94, "mean_score": 12.63}, {"nta": "BX08", "boro": "Bronx", "ev_n": 76, "rest_n": 50, "crit_pct": 57.96, "closed_pct": 6.58, "mean_score": 16.43}, {"nta": "QN23", "boro": "Queens", "ev_n": 62, "rest_n": 41, "crit_pct": 52.81, "closed_pct": 3.23, "mean_score": 14.45}, {"nta": "BK81", "boro": "Brooklyn", "ev_n": 146, "rest_n": 79, "crit_pct": 47.91, "closed_pct": 5.48, "mean_score": 11.66}, {"nta": "BK40", "boro": "Brooklyn", "ev_n": 101, "rest_n": 57, "crit_pct": 51.94, "closed_pct": 4.95, "mean_score": 13.91}, {"nta": "BX13", "boro": "Bronx", "ev_n": 107, "rest_n": 67, "crit_pct": 54.48, "closed_pct": 3.74, "mean_score": 13.39}, {"nta": "SI37", "boro": "Staten Island", "ev_n": 108, "rest_n": 72, "crit_pct": 54.08, "closed_pct": 0.93, "mean_score": 13.09}, {"nta": "BK58", "boro": "Brooklyn", "ev_n": 165, "rest_n": 90, "crit_pct": 52.35, "closed_pct": 4.85, "mean_score": 14.05}, {"nta": "BK30", "boro": "Brooklyn", "ev_n": 112, "rest_n": 68, "crit_pct": 51.06, "closed_pct": 2.68, "mean_score": 11.88}, {"nta": "BK27", "boro": "Brooklyn", "ev_n": 87, "rest_n": 51, "crit_pct": 53.53, "closed_pct": 6.9, "mean_score": 13.8}, {"nta": "BX28", "boro": "Bronx", "ev_n": 68, "rest_n": 41, "crit_pct": 51.76, "closed_pct": 1.47, "mean_score": 13.99}, {"nta": "SI05", "boro": "Staten Island", "ev_n": 122, "rest_n": 79, "crit_pct": 50.33, "closed_pct": 0.0, "mean_score": 11.49}, {"nta": "QN44", "boro": "Queens", "ev_n": 80, "rest_n": 47, "crit_pct": 52.23, "closed_pct": 5.0, "mean_score": 14.4}, {"nta": "QN21", "boro": "Queens", "ev_n": 89, "rest_n": 52, "crit_pct": 54.62, "closed_pct": 3.37, "mean_score": 13.48}, {"nta": "BX49", "boro": "Bronx", "ev_n": 90, "rest_n": 56, "crit_pct": 53.04, "closed_pct": 1.11, "mean_score": 12.18}, {"nta": "QN60", "boro": "Queens", "ev_n": 73, "rest_n": 41, "crit_pct": 51.24, "closed_pct": 1.37, "mean_score": 11.75}, {"nta": "QN18", "boro": "Queens", "ev_n": 100, "rest_n": 60, "crit_pct": 48.21, "closed_pct": 2.0, "mean_score": 11.0}, {"nta": "BX40", "boro": "Bronx", "ev_n": 82, "rest_n": 52, "crit_pct": 55.25, "closed_pct": 4.88, "mean_score": 13.46}, {"nta": "MN03", "boro": "Manhattan", "ev_n": 142, "rest_n": 88, "crit_pct": 51.54, "closed_pct": 2.82, "mean_score": 12.04}, {"nta": "QN27", "boro": "Queens", "ev_n": 65, "rest_n": 39, "crit_pct": 52.91, "closed_pct": 0.0, "mean_score": 14.25}, {"nta": "BK90", "boro": "Brooklyn", "ev_n": 258, "rest_n": 159, "crit_pct": 50.47, "closed_pct": 2.33, "mean_score": 12.07}, {"nta": "BX09", "boro": "Bronx", "ev_n": 55, "rest_n": 37, "crit_pct": 49.22, "closed_pct": 0.0, "mean_score": 9.91}, {"nta": "BX07", "boro": "Bronx", "ev_n": 87, "rest_n": 52, "crit_pct": 53.46, "closed_pct": 3.45, "mean_score": 11.7}, {"nta": "QN34", "boro": "Queens", "ev_n": 125, "rest_n": 73, "crit_pct": 48.86, "closed_pct": 3.2, "mean_score": 13.83}, {"nta": "SI22", "boro": "Staten Island", "ev_n": 99, "rest_n": 57, "crit_pct": 55.83, "closed_pct": 2.02, "mean_score": 13.84}, {"nta": "BX31", "boro": "Bronx", "ev_n": 50, "rest_n": 35, "crit_pct": 51.33, "closed_pct": 0.0, "mean_score": 10.22}, {"nta": "BK44", "boro": "Brooklyn", "ev_n": 104, "rest_n": 59, "crit_pct": 57.14, "closed_pct": 6.73, "mean_score": 14.21}, {"nta": "QN76", "boro": "Queens", "ev_n": 68, "rest_n": 42, "crit_pct": 47.47, "closed_pct": 2.94, "mean_score": 11.25}, {"nta": "BK26", "boro": "Brooklyn", "ev_n": 52, "rest_n": 33, "crit_pct": 48.46, "closed_pct": 5.77, "mean_score": 11.88}, {"nta": "SI45", "boro": "Staten Island", "ev_n": 102, "rest_n": 74, "crit_pct": 48.73, "closed_pct": 0.98, "mean_score": 12.04}, {"nta": "BK79", "boro": "Brooklyn", "ev_n": 55, "rest_n": 36, "crit_pct": 59.12, "closed_pct": 1.82, "mean_score": 12.38}, {"nta": "SI35", "boro": "Staten Island", "ev_n": 78, "rest_n": 47, "crit_pct": 48.98, "closed_pct": 1.28, "mean_score": 11.54}, {"nta": "SI12", "boro": "Staten Island", "ev_n": 61, "rest_n": 36, "crit_pct": 46.9, "closed_pct": 1.64, "mean_score": 10.3}], "medians": {"crit": 52.19, "closed": 2.7, "score": 12.67}, "boros": ["全部", "Manhattan", "Brooklyn", "Queens", "Bronx", "Staten Island"]};
+    const FONT = "-apple-system, PingFang SC, Noto Sans SC, sans-serif";
+    const BORO_COLORS = {
+      "Manhattan": "#9A3412",
+      "Brooklyn": "#0F766E",
+      "Queens": "#D97706",
+      "Bronx": "#BE123C",
+      "Staten Island": "#78716C"
+    };
+    let selectedBoro = "全部";
+    let yMetric = "closed_pct";
+    let searchKw = "";
+
+    const boroChips = document.getElementById("boroChips");
+    DATA.boros.forEach(b => {
+      const btn = document.createElement("button");
+      btn.className = "pill" + (b === "全部" ? " active" : "");
+      btn.textContent = b;
+      btn.addEventListener("click", () => {
+        selectedBoro = b;
+        boroChips.querySelectorAll(".pill").forEach(c => c.classList.toggle("active", c.textContent === b));
+        render();
+      });
+      boroChips.appendChild(btn);
+    });
+
+    document.querySelectorAll("[data-y]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        yMetric = btn.dataset.y;
+        document.querySelectorAll("[data-y]").forEach(b => b.classList.toggle("active", b.dataset.y === yMetric));
+        render();
+      });
+    });
+
+    document.getElementById("ntaSearch").addEventListener("input", e => {
+      searchKw = e.target.value.trim().toUpperCase();
+      render();
+    });
+
+    function render() {
+      const filtered = selectedBoro === "全部" ? DATA.items : DATA.items.filter(d => d.boro === selectedBoro);
+      // 自动标注当前视图中 Y 轴最高的 4 个极值街区，提升信息密度
+      const topSet = new Set([...filtered].sort((a, b) => b[yMetric] - a[yMetric]).slice(0, 4).map(d => d.nta));
+
+      const byBoro = {};
+      filtered.forEach(d => {
+        if (!byBoro[d.boro]) byBoro[d.boro] = [];
+        byBoro[d.boro].push(d);
+      });
+
+      const traces = Object.keys(byBoro).map(boro => {
+        const list = byBoro[boro];
+        return {
+          name: boro,
+          x: list.map(d => d.crit_pct),
+          y: list.map(d => d[yMetric]),
+          text: list.map(d => {
+            if (searchKw) return d.nta.toUpperCase().includes(searchKw) ? d.nta : "";
+            return topSet.has(d.nta) ? d.nta : "";
+          }),
+          textposition: "top center",
+          textfont: { size: 10.5, color: "#1C1917", family: FONT },
+          mode: "markers+text",
+          customdata: list.map(d => [d.nta, d.boro, d.ev_n, d.rest_n, d.crit_pct, d.closed_pct, d.mean_score]),
+          marker: {
+            size: list.map(d => Math.max(8, Math.sqrt(d.ev_n) * 1.05)),
+            color: BORO_COLORS[boro] || "#78716C",
+            opacity: list.map(d => !searchKw || d.nta.toUpperCase().includes(searchKw) ? 0.72 : 0.12),
+            line: { color: "#FFFBEB", width: 1.5 }
+          },
+          hovertemplate:
+            "<b>%{customdata[0]}</b> · %{customdata[1]}<br>" +
+            "检查 %{customdata[2]:,} 次（%{customdata[3]:,} 家店）<br>" +
+            "Critical 占比 <b>%{customdata[4]:.1f}%</b><br>" +
+            "关停率 <b>%{customdata[5]:.2f}%</b> · 均分 <b>%{customdata[6]:.1f}</b><extra></extra>"
+        };
+      });
+
+      const yMed = yMetric === "closed_pct" ? DATA.medians.closed : DATA.medians.score;
+      const yTitle = yMetric === "closed_pct" ? "检查关停率 (%)" : "检查平均扣分";
+      const maxX = Math.max(...DATA.items.map(d => d.crit_pct)) * 1.03;
+      const maxY = Math.max(...DATA.items.map(d => d[yMetric])) * 1.08;
+
+      Plotly.newPlot("chart", traces, {
+        paper_bgcolor: "rgba(0,0,0,0)",
+        plot_bgcolor: "rgba(0,0,0,0)",
+        margin: { l: 54, r: 20, t: 24, b: 46 },
+        font: { family: FONT, color: "#57534E", size: 12 },
+        xaxis: { title: "Critical 严重违规占比 (%)", showgrid: true, gridcolor: "#EFE9DF", zeroline: false },
+        yaxis: { title: yTitle, showgrid: true, gridcolor: "#EFE9DF", zeroline: false },
+        hoverlabel: { bgcolor: "#1C1917", bordercolor: "#1C1917", font: { color: "#FFFDF9", size: 12.5, family: FONT } },
+        legend: { orientation: "h", x: 0, y: 1.08, font: { size: 11.5 } },
+        shapes: [
+          { type: "rect", x0: DATA.medians.crit, x1: maxX, y0: yMed, y1: maxY, fillcolor: "rgba(190, 18, 60, 0.05)", line: { width: 0 }, layer: "below" },
+          { type: "line", x0: DATA.medians.crit, x1: DATA.medians.crit, y0: 0, y1: 1, yref: "paper", line: { color: "#D6D3D1", width: 1.2, dash: "dot" } },
+          { type: "line", x0: 0, x1: 1, xref: "paper", y0: yMed, y1: yMed, line: { color: "#D6D3D1", width: 1.2, dash: "dot" } }
+        ],
+        annotations: [
+          { x: 0.99, y: 0.98, xref: "paper", yref: "paper", xanchor: "right", showarrow: false,
+             text: "高风险象限", font: { size: 11, color: "#BE123C" } }
+        ]
+      }, { displayModeBar: false, responsive: true });
+    }
+
+    render();
+  </script>
+</body>
+</html>
